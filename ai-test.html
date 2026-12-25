@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>写真の自動判定テスト（実験）</title>
+<style>
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f3f6fb;color:#0A1A38}
+header{background:#081634;color:#fff;padding:14px 16px;font-weight:800;font-size:16px}
+main{max-width:720px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 4px rgba(10,26,56,.12)}
+h2{font-size:15px;margin:0 0 8px}
+p{font-size:13px;line-height:1.7;margin:0 0 8px;color:#3a4a66}
+button,select,textarea{font-family:inherit;font-size:15px}
+.big{width:100%;min-height:56px;border:none;border-radius:12px;background:#F4A33A;color:#0A1A38;font-weight:900;font-size:17px;cursor:pointer}
+.big:disabled{background:#cdd6e6;color:#7a879c;cursor:default}
+select,textarea{width:100%;box-sizing:border-box;border:1px solid #cdd6e6;border-radius:10px;padding:10px;background:#fff}
+textarea{height:170px;font-size:13px;line-height:1.6}
+#status{font-size:13px;font-weight:700;color:#C9741A;min-height:20px}
+.res{display:flex;gap:12px;align-items:flex-start;border-top:1px solid #e3e9f3;padding:12px 0}
+.res img{width:120px;height:90px;object-fit:cover;border-radius:8px;flex-shrink:0;background:#ddd}
+.g{font-size:13px;line-height:1.5;margin-bottom:6px}
+.g b{font-size:15px}
+.bar{height:6px;border-radius:3px;background:#e3e9f3;margin-top:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:#1D9E75}
+.g2 .bar i{background:#9fb3d1}
+.note{font-size:12px;color:#5a6b85}
+</style></head><body>
+<header>写真の自動判定テスト（実験）</header>
+<main>
+<div class="card">
+<p>写真を選ぶと、端末の中の AI が「どの項目の写真か」を当てます。<b>写真は外部に送信されません</b>（判定は端末の中だけで行います）。</p>
+<p class="note">最初の1回だけ AI の部品（約380MB）をダウンロードします。Wi-Fi での利用をおすすめします。パソコンの Chrome / Edge が確実です。</p>
+<button class="big" id="load">① AI を準備する</button>
+<div id="status"></div>
+</div>
+<div class="card">
+<h2>② 候補の項目（この中から当てます）</h2>
+<select id="proc"></select>
+<p class="note" style="margin-top:8px">下の欄は自由に書き換えられます（1行に1項目）。</p>
+<textarea id="labels"></textarea>
+</div>
+<div class="card">
+<h2>③ 写真を選ぶ（複数可）</h2>
+<input type="file" id="files" accept="image/*" multiple style="display:none">
+<button class="big" id="pick" disabled>写真を選んで判定する</button>
+<div id="summary" class="note" style="margin-top:8px"></div>
+<div id="out"></div>
+</div>
+</main>
+<script>window.PROCS=[{"t":"工程① 施工前準備段階","items":["朝礼状況","現地KY状況","現地看板設置状況","設置箇所全景（施工前）状況","路面近景（施工前・スケール付き）状況","高欄・地覆部（施工前）状況","既設変電設備（銘板判読）状況","電熱シート受入検査（品番・ロット番号）状況","充填材受入検査（品番・使用期限）状況","設計図書との材料仕様照合状況","建築限界確認状況（溝省略の場合）"]},{"t":"工程② RH設置工事","items":["設置箇所全景（施工前）状況","墨出し寸法確認（車線中心〜950mm・スケール付き）状況","アスファルトカッター切削作業状況","縦断溝断面寸法（幅15〜21mm・深さ65mm・スケール付き）状況","鋼床版ボルト添接部の切削深さ（30mm程度）状況（添接部がある場合）","縦断・横断取り合い部の面取り加工状況","横断溝寸法（幅21mm以上・スケール付き）状況","溝清掃後（残置物なし確認）状況","高欄部溝寸法（幅50mm±5mm・深さ20mm以内・スケール付き）状況","プライマー塗布（製品缶同時写し込み）状況","溝養生テープ貼付（勾配下側コの字型）状況","電熱シート仮置き全長状況","スペーサー設置状況200mm間隔（スケール入り）","シート挿入作業状況","シート設置深さ（路面から7mm以上・スケール付き）状況","設置位置（車線中心から950mm・スケール付き）状況","ケーブル挿入（ねじれ・曲げなし確認）状況","充填材混合（主剤・硬化剤・攪拌1分以上）状況","1次充填注入（縦断勾配高い側から・シート被覆まで）状況","1次充填完了・シート被覆確認状況","2次充填注入（路面から-1mm程度・スケール計測）状況","表面均し状況","珪砂散布状況","仕上がり面確認状況（接写）","充填材硬化確認（手袋着用・押痕なし）状況","充填高さ（路面から-1mm程度・スケール付き）状況"]},{"t":"工程③ 施設工事（電気工事）","items":["設置箇所全景（施工前）状況","制御盤設置（正面・側面）状況","制御盤内部配線・各機器銘板状況","プルボックス（PB）設置状況","配管配線ルート全景状況","防水コンセント設置状況","各機器銘板の個別寄り（品番・製造番号）状況","発電機設置状況（発電機使用時のみ）","既設配線との分離状況（発電機使用時のみ）"]},{"t":"工程④ 高欄部配線・結線（電気工事）","items":["高欄部ケーブル配線（被覆・建築限界確認）状況","プルボックス内配線引き込み状況","防水プラグ接続作業（①外郭剥き　②絶縁体剥き　③丸端子圧着）状況","防水プラグ接続完了（端子締め付け・余長確認）状況","PB〜電熱シート間の配線経路全景状況","ケーブルの折り曲げ・ねじれなし確認状況"]},{"t":"工程⑤ 通電確認（電気工事）","items":["充填材硬化確認後の通電開始記録状況","絶縁抵抗測定（DC250V・1.0MΩ以上・手袋着用）状況","電流値確認（クランプメーター・設計値範囲内）状況","漏洩電流確認（1mA以下）状況（発電機・絶縁トランス使用時のみ）","制御盤温度表示（設定温度40〜50℃到達）状況","サーモグラフィ（温度スケール付き・区間全体）状況","発熱欠損・温度ムラなし確認状況"]},{"t":"工程⑥ 建柱・掘削工事（土木工事）","items":["建柱位置確認（設計図書との照合）状況","掘削前全景状況","掘削深さ確認（スケール付き）状況","掘削断面寸法確認状況","土留め設置状況（必要な場合）","基礎コンクリート打設状況","柱立て込み状況","埋め戻し材確認状況","埋め戻し・転圧状況","垂直確認（下げ振り・水準器）状況","水平確認（水準器・レベル計測）状況","支線・支柱設置状況（必要な場合）","建柱完了全景状況（正面・側面）"]},{"t":"工程⑦ 工事完了・竣工確認","items":["施工完了後の路面全景（施工前と同一アングル）状況","充填材仕上がり面近景（路面から-1mm程度・スケール付き）状況","高欄部仕上がり（ケーブル被覆）状況","制御盤・PB最終状態（施錠・防水確認）状況","施工前・施工後の写真対比整理状況","写真ファイルの整理・命名規則適用状況","工事完成図書への写真組み込み・提出状況","【出来形】縦断溝断面寸法（幅・深さ）確認写真","【出来形】シート設置深さ確認写真","【出来形】充填高さ確認写真"]},{"t":"工程⑧ 点検作業（電気検査）","items":["着手前（制御盤全景・周辺環境・ビフォア）状況","路面埋設部の外観（充填材の剥離・破損・段差なし）状況","高欄配線・PB・防水コンセントの外観（錆・腐食・断線なし）状況","安全確認（絶縁手袋装着・検電器で無電圧確認）状況","ブレーカーOFF確認状況","通電・停電状況確認（検電器使用）","①絶縁抵抗検査　測定値（MΩ）","②電気抵抗検査　測定値（Ω）","ブレーカーON確認状況","③電流値検査　測定値（A）","④漏洩電流値検査　測定値（mA）","⑤電圧値検査　測定値（V）","負荷試験・温度表示（設定温度到達・異常表示なし）状況","発熱確認（サーモグラフィー状況）","点検記録作成状況","異常箇所の補修・処置記録状況（異常があった場合）","充填材状況確認","検査完了状況"]}];</script>
+<script type="module">
+import {AutoTokenizer,AutoProcessor,SiglipTextModel,SiglipVisionModel,RawImage} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+const M='onnx-community/siglip2-base-patch16-224-ONNX';
+const $=id=>document.getElementById(id);
+let tok,proc,tm,vm,cache={key:'',emb:[]};
+const sel=$('proc');
+PROCS.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p.t+'（'+p.items.length+'項目）';sel.appendChild(o);});
+const fill=()=>{$('labels').value=PROCS[sel.value].items.join('\n');};
+sel.onchange=fill;fill();
+const norm=a=>{let s=0;for(const v of a)s+=v*v;s=Math.sqrt(s)||1;return Array.from(a,v=>v/s);};
+$('load').onclick=async()=>{
+  $('load').disabled=true;$('status').textContent='AI を読み込み中…（初回は数分かかることがあります）';
+  try{
+    const prog=p=>{if(p.status==='progress'&&p.total>5e6)$('status').textContent='ダウンロード中… '+p.file.split('/').pop()+' '+Math.round(p.loaded/p.total*100)+'%';};
+    tok=await AutoTokenizer.from_pretrained(M);proc=await AutoProcessor.from_pretrained(M);
+    tm=await SiglipTextModel.from_pretrained(M,{dtype:'q8',progress_callback:prog});
+    vm=await SiglipVisionModel.from_pretrained(M,{dtype:'q8',progress_callback:prog});
+    $('status').textContent='✅ 準備できました';$('pick').disabled=false;$('load').textContent='① AI 準備済み';
+  }catch(e){$('status').textContent='読み込みに失敗しました：'+e.message;$('load').disabled=false;}
+};
+async function textEmb(labels){
+  const key=labels.join('|');if(cache.key===key)return cache.emb;
+  const emb=[];
+  for(let i=0;i<labels.length;i+=8){
+    const part=labels.slice(i,i+8);
+    const o=await tm(tok(part,{padding:'max_length',max_length:64,truncation:true}));
+    const d=o.pooler_output.data,n=d.length/part.length;
+    for(let k=0;k<part.length;k++)emb.push(norm(d.slice(k*n,(k+1)*n)));
+  }
+  cache={key,emb};return emb;
+}
+window.classify=async(url,labels)=>{
+  const te=await textEmb(labels);
+  const o=await vm(await proc(await RawImage.fromURL(url)));
+  const v=norm(o.pooler_output.data);
+  const cos=te.map(t=>t.reduce((s,x,i)=>s+x*v[i],0));
+  const mx=Math.max(...cos),ex=cos.map(c=>Math.exp((c-mx)*100)),sum=ex.reduce((a,b)=>a+b,0);
+  return labels.map((l,i)=>({label:l,p:ex[i]/sum})).sort((a,b)=>b.p-a.p);
+};
+$('pick').onclick=()=>{$('files').value='';$('files').click();};
+$('files').onchange=async e=>{
+  const files=[...e.target.files];if(!files.length)return;
+  const labels=$('labels').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(labels.length<2){alert('候補の項目を2つ以上入れてください');return;}
+  $('pick').disabled=true;$('out').innerHTML='';let n=0;const t0=performance.now();
+  for(const f of files){
+    $('summary').textContent='判定中… '+(n+1)+' / '+files.length;
+    const url=URL.createObjectURL(f);
+    try{
+      const r=await classify(url,labels);
+      const d=document.createElement('div');d.className='res';
+      const img=document.createElement('img');img.src=url;d.appendChild(img);
+      const box=document.createElement('div');box.style.flex='1';
+      r.slice(0,3).forEach((x,i)=>{const g=document.createElement('div');g.className='g'+(i?' g2':'');
+        const b=document.createElement(i?'span':'b');b.textContent=(i+1)+'. '+x.label+'（'+Math.round(x.p*100)+'%）';g.appendChild(b);
+        const bar=document.createElement('div');bar.className='bar';const fillEl=document.createElement('i');fillEl.style.width=Math.round(x.p*100)+'%';bar.appendChild(fillEl);g.appendChild(bar);box.appendChild(g);});
+      d.appendChild(box);$('out').appendChild(d);
+    }catch(err){const d=document.createElement('div');d.className='res';d.textContent=f.name+'：判定できませんでした（'+err.message+'）';$('out').appendChild(d);}
+    n++;
+  }
+  $('summary').textContent=n+' 枚を判定しました（1枚あたり約 '+((performance.now()-t0)/n/1000).toFixed(1)+' 秒）。1位が合っているかを見てください。';
+  $('pick').disabled=false;
+};
+window.ready=true;
+</script>
+</body></html>
